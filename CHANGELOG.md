@@ -2,6 +2,10 @@
 
 Eski sürümlerin notları GitHub Releases sayfasındadır.
 
+## 1.4.8 (2026-12-14)
+
+- Uygulama içi güncelleme, yayınların yeni adresi **github.com/Aktenak** altında da çalışır (depo Aktenak organizasyonuna taşınacak); eski adres de kabul edilmeye devam eder. Başka değişiklik yok.
+
 ## 1.4.7 (2026-11-15)
 
 - Tepsiden Çıkış artık simgeyi de kaldırıyor (1.4.5 ve 1.4.6'da uygulama kapanıyor ama simge tepside kalıyordu).
