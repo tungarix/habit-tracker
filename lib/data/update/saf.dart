@@ -10,8 +10,11 @@ const zipEnFazlaBayt = int.fromEnvironment(
   defaultValue: 200 * 1024 * 1024,
 );
 
-/// Yayının GitHub deposu.
-const guncellemeDeposu = 'tungarix/habit-tracker';
+/// Yayının birincil GitHub deposu.
+const guncellemeDeposu = 'Aktenak/habit-tracker';
+
+/// Taşıma öncesi yedek GitHub deposu (404 düşüşü ve sayfa yedeği için).
+const guncellemeEskiDeposu = 'tungarix/habit-tracker';
 
 /// Yalnızca GitHub: API, release sayfası ve varlıkların yönlendirildiği depolama.
 const izinliSunucular = {
@@ -104,7 +107,12 @@ class Yayin {
 
 /// https + izinli sunucu; github.com'da yol bu deponun release'i olmalı.
 /// [ekSunucular] yalnız testler içindir (yerel sahte sunucu, http de olur); üretimde boş.
-bool adresUygun(Object? url, String depo, Set<String> ekSunucular) {
+bool adresUygun(
+  Object? url,
+  String depo,
+  Set<String> ekSunucular, {
+  String? eskiDepo = guncellemeEskiDeposu,
+}) {
   // Boşluk/kontrol karakteri/ters eğik çizgi/ASCII dışı: ayrıştırıcılar farklı yorumlayabilir.
   if (url is! String || url.runes.any((r) => r > 126 || r <= 32 || r == 0x5c)) {
     return false;
@@ -134,7 +142,14 @@ bool adresUygun(Object? url, String depo, Set<String> ekSunucular) {
       ham.contains('%2f')) {
     return false;
   }
-  if (sunucu == 'github.com') return u.path.startsWith('/$depo/releases/');
+  if (sunucu == 'github.com') {
+    // GitHub sahip ve depo adları büyük/küçük harfe duyarsızdır.
+    final yol = u.path.toLowerCase();
+    return yol.startsWith('/${depo.toLowerCase()}/releases/') ||
+        (eskiDepo != null &&
+            eskiDepo.isNotEmpty &&
+            yol.startsWith('/${eskiDepo.toLowerCase()}/releases/'));
+  }
   return true;
 }
 
@@ -145,6 +160,7 @@ Yayin? yayinCoz(
   Object? veri,
   String depo, {
   Set<String> ekSunucular = const {},
+  String? eskiDepo = guncellemeEskiDeposu,
 }) {
   if (veri is! Map || veri['draft'] == true || veri['prerelease'] == true) {
     return null;
@@ -168,8 +184,8 @@ Yayin? yayinCoz(
   if (boyut is! int || boyut <= 0 || boyut > zipEnFazlaBayt) return null;
   final zipUrl = zip['browser_download_url'],
       ozetUrl = ozet['browser_download_url'];
-  if (!adresUygun(zipUrl, depo, ekSunucular) ||
-      !adresUygun(ozetUrl, depo, ekSunucular)) {
+  if (!adresUygun(zipUrl, depo, ekSunucular, eskiDepo: eskiDepo) ||
+      !adresUygun(ozetUrl, depo, ekSunucular, eskiDepo: eskiDepo)) {
     return null;
   }
   final sayfa = veri['html_url'];
@@ -180,10 +196,13 @@ Yayin? yayinCoz(
     zipUrl: zipUrl as String,
     zipBoyut: boyut,
     ozetUrl: ozetUrl as String,
-    sayfaUrl: adresUygun(sayfa, depo, ekSunucular)
+    // Taşımadan önce yeni depo 404 verir; sonra GitHub eski adresi yönlendirir.
+    sayfaUrl: adresUygun(sayfa, depo, ekSunucular, eskiDepo: eskiDepo)
         ? sayfa as String
-        : 'https://github.com/$depo/releases',
-    imzaUrl: adresUygun(imzaUrl, depo, ekSunucular) ? imzaUrl as String : null,
+        : 'https://github.com/${eskiDepo ?? depo}/releases',
+    imzaUrl: adresUygun(imzaUrl, depo, ekSunucular, eskiDepo: eskiDepo)
+        ? imzaUrl as String
+        : null,
   );
 }
 

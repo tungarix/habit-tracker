@@ -44,6 +44,22 @@ void main() {
     bool ok(String u, [Set<String> ek = const {}]) => adresUygun(u, _depo, ek);
     test('izinli sunucular', () {
       expect(ok(_ok), isTrue);
+      expect(
+        ok(
+          'https://github.com/Aktenak/habit-tracker/releases/download/v1.4.0/$_zip',
+        ),
+        isTrue,
+      );
+      expect(
+        ok(
+          'https://github.com/tungarix/habit-tracker/releases/download/v1.4.0/$_zip',
+        ),
+        isTrue,
+      );
+      expect(
+        ok('https://github.com/aktenak/habit-tracker/releases/tag/v1.4.0'),
+        isTrue,
+      );
       expect(ok('https://api.github.com/repos/$_depo/releases/latest'), isTrue);
       expect(ok('https://objects.githubusercontent.com/x/y'), isTrue);
       expect(ok('https://release-assets.githubusercontent.com/x'), isTrue);
@@ -58,6 +74,22 @@ void main() {
         );
         expect(
           ok('https://github.com/baska/depo/releases/download/v1/x'),
+          isFalse,
+        );
+        expect(
+          ok('https://github.com/evil/habit-tracker/releases/download/v1/x'),
+          isFalse,
+        );
+        expect(
+          ok(
+            'https://github.com/aktenak-evil/habit-tracker/releases/download/v1/x',
+          ),
+          isFalse,
+        );
+        expect(
+          ok(
+            'https://github.com/Aktenak/habit-trackerx/releases/download/v1/x',
+          ),
           isFalse,
         );
         expect(ok('http://github.com/$_depo/releases/x'), isFalse);
@@ -115,6 +147,11 @@ void main() {
         'browser_download_url': _ok,
       };
       expect(yayinCoz(v, _depo), isNull);
+    });
+    test('izinsiz html_url yedek depo releases sayfasına düşer', () {
+      final v = _yayin()..['html_url'] = 'https://evil.example/sayfa';
+      final y = yayinCoz(v, _depo)!;
+      expect(y.sayfaUrl, 'https://github.com/$guncellemeEskiDeposu/releases');
     });
   });
 

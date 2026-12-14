@@ -38,6 +38,7 @@ typedef SonYayinSonucu = (String, Yayin?, String?);
 class Ag {
   Ag({
     this.depo = guncellemeDeposu,
+    this.eskiDepo = guncellemeEskiDeposu,
     this.surum = '',
     this.apiTaban = 'https://api.github.com',
     this.ekSunucular = const {},
@@ -45,6 +46,7 @@ class Ag {
   });
 
   final String depo;
+  final String? eskiDepo;
   final String surum;
   final String apiTaban;
 
@@ -61,7 +63,7 @@ class Ag {
     try {
       var adres = url;
       for (var i = 0; i <= _enFazlaYonlendirme; i++) {
-        if (!adresUygun(adres, depo, ekSunucular)) {
+        if (!adresUygun(adres, depo, ekSunucular, eskiDepo: eskiDepo)) {
           throw GuncellemeHatasi('adres_izinsiz', adres);
         }
         final istek = await istemci
@@ -111,11 +113,25 @@ class Ag {
       'Accept': 'application/vnd.github+json',
       'If-None-Match': ?etag,
     };
+    final ilk = await _sonYayinSor(depo, baslik, etag);
+    // Taşımadan önce birincil depo 404 verir; yalnız o durumda yedek depo bir kez denenir.
+    if (ilk == null && eskiDepo != null && eskiDepo!.isNotEmpty && eskiDepo != depo) {
+      return await _sonYayinSor(eskiDepo!, baslik, etag) ?? ('yok', null, null);
+    }
+    return ilk ?? ('yok', null, null);
+  }
+
+  /// Tek bir depodan son sürümü ister; HTTP 404 için null döner (yedek düşüşünü ayırmak için).
+  Future<SonYayinSonucu?> _sonYayinSor(
+    String hedefDepo,
+    Map<String, String> baslik,
+    String? etag,
+  ) async {
     final HttpClient istemci;
     final HttpClientResponse yanit;
     try {
       (istemci, yanit) = await _ac(
-        '$apiTaban/repos/$depo/releases/latest',
+        '$apiTaban/repos/$hedefDepo/releases/latest',
         baslik,
       );
     } on Object catch (e) {
@@ -126,7 +142,7 @@ class Ag {
         case 304:
           return ('degismedi', null, etag);
         case 404:
-          return ('yok', null, null);
+          return null;
         case 403 || 429:
           throw GuncellemeHatasi('limit', 'HTTP ${yanit.statusCode}');
         case != 200:
@@ -139,7 +155,12 @@ class Ag {
       } on FormatException {
         throw const GuncellemeHatasi('bozuk_yanit', 'geçersiz JSON');
       }
-      final yayin = yayinCoz(veri, depo, ekSunucular: ekSunucular);
+      final yayin = yayinCoz(
+        veri,
+        depo,
+        ekSunucular: ekSunucular,
+        eskiDepo: eskiDepo,
+      );
       final yeniEtag = yanit.headers.value(HttpHeaders.etagHeader);
       return yayin == null
           ? ('yok', null, yeniEtag)

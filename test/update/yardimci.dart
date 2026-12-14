@@ -34,6 +34,9 @@ class SahteGithub {
   String? yanlisOzet;
   int? beyanEdilenBoyut;
   int durum = 200;
+
+  /// Belirli yola özel durum kodu (ör. birincil depo 404 düşüşünü denemek için).
+  final durumlar = <String, int>{};
   String? yonlendir;
   Duration yavasla = Duration.zero;
   List<int>?
@@ -71,8 +74,9 @@ class SahteGithub {
         return;
       }
       if (r.uri.path.endsWith('/releases/latest')) {
-        if (durum != 200) {
-          y.statusCode = durum;
+        final kod = durumlar[r.uri.path] ?? durum;
+        if (kod != 200) {
+          y.statusCode = kod;
           await y.close();
           return;
         }

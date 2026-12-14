@@ -90,6 +90,27 @@ void main() {
       await g.denetle();
       expect(g.hataKodu, 'limit');
       expect(g.teklif, isNull);
+      expect(gh.istekler, ['/repos/$guncellemeDeposu/releases/latest']);
+    });
+
+    test('birincil depo 404 verince yedek depodan sürüm bulunur', () async {
+      await kur(zipUret());
+      gh.durumlar['/repos/$guncellemeDeposu/releases/latest'] = 404;
+      final y = await yeni();
+      expect(y.surum, '9.9.9');
+      expect(gh.istekler, [
+        '/repos/$guncellemeDeposu/releases/latest',
+        '/repos/$guncellemeEskiDeposu/releases/latest',
+      ]);
+    });
+
+    test('birincil depo 500 verince yedeğe düşülmez', () async {
+      await kur(zipUret());
+      gh.durumlar['/repos/$guncellemeDeposu/releases/latest'] = 500;
+      await g.denetle();
+      expect(g.hataKodu, 'ag_hatasi');
+      expect(g.teklif, isNull);
+      expect(gh.istekler, ['/repos/$guncellemeDeposu/releases/latest']);
     });
 
     test('indir ve doğrula: zip açılır, hazırlık yeni/ altında', () async {
